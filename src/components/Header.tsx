@@ -1,17 +1,33 @@
-import { useState } from 'react';
-import { Globe, Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Globe,
+  Heart,
+  Menu,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
 import { CURRENCY_LIST, SHIPPING_REGIONS } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
-import { CurrencyCode, NicheFilter } from '../types/store';
+import { CurrencyCode, InfoModalKey, NicheFilter } from '../types/store';
 
 interface HeaderProps {
   onFocusSearch: () => void;
   onNavigateHome: (niche?: NicheFilter, scrollTarget?: 'top' | 'collection') => void;
+  onNavigateProduct: (slug: string) => void;
 }
 
-export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
+type DrawerSubmenu =
+  | { kind: 'root' }
+  | { kind: 'collection'; collectionId: string; collectionName: string }
+  | { kind: 'care' };
+
+export function Header({ onFocusSearch, onNavigateHome, onNavigateProduct }: HeaderProps) {
   const {
     collections,
+    products,
     currency,
     setCurrency,
     region,
@@ -22,6 +38,7 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
     openCartDrawer,
     openWishlistDrawer,
     openTrackOrderDrawer,
+    openInfoModal,
     announcementDismissed,
     dismissAnnouncement,
   } = useStore();
@@ -35,20 +52,34 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
     { label: 'Track Order', action: 'track' },
   ];
 
-  const mobileNavItems: Array<{ label: string; niche?: NicheFilter; action?: 'track' }> = [
-    { label: 'Shop All', niche: 'All' },
-    ...collections.map((c) => ({
-      label: c.name,
-      niche: c.name,
-    })),
-    { label: 'Track Order', action: 'track' },
-  ];
-
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [submenu, setSubmenu] = useState<DrawerSubmenu>({ kind: 'root' });
   const regionCfg = SHIPPING_REGIONS[region];
 
-  const handleNavClick = (item: (typeof navItems)[number]) => {
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setSubmenu({ kind: 'root' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  const closeMenu = () => {
     setMobileMenuOpen(false);
+    setSubmenu({ kind: 'root' });
+  };
+
+  const handleNavClick = (item: (typeof navItems)[number]) => {
+    closeMenu();
     if (item.action === 'track') {
       openTrackOrderDrawer();
       return;
@@ -57,6 +88,16 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
       onNavigateHome(item.niche, 'collection');
     }
   };
+
+  const handleOpenInfo = (key: Exclude<InfoModalKey, null>) => {
+    closeMenu();
+    openInfoModal(key);
+  };
+
+  const activeCollectionProducts =
+    submenu.kind === 'collection'
+      ? products.filter((p) => p.collectionId === submenu.collectionId)
+      : [];
 
   return (
     <>
@@ -100,21 +141,25 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
       )}
 
       <header className="sticky top-0 z-40 bg-pearl/95 backdrop-blur-sm border-b border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <div className="flex items-center gap-3 shrink-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
+          {/* Zone 1: Hamburger (non-desktop) + Brand Wordmark */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => {
+                setSubmenu({ kind: 'root' });
+                setMobileMenuOpen(true);
+              }}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
               className="lg:hidden -ml-2 p-2 text-espresso hover:text-teal-brand transition-colors cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <Menu className="w-5 h-5" />
             </button>
             <button
               type="button"
               onClick={() => {
-                setMobileMenuOpen(false);
+                closeMenu();
                 onNavigateHome('All', 'top');
               }}
               className="font-display text-xl sm:text-2xl font-medium tracking-tight text-espresso whitespace-nowrap shrink-0 cursor-pointer"
@@ -123,7 +168,7 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
             </button>
           </div>
 
-          {/* Zone 2: Single-line Nav Links */}
+          {/* Zone 2: Single-line Nav Links (Desktop) */}
           <nav
             aria-label="Primary navigation"
             className="hidden lg:flex items-center gap-7 text-sm font-medium text-espresso-muted"
@@ -148,12 +193,12 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
           </nav>
 
           {/* Zone 3: Action Cluster */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onFocusSearch}
               aria-label="Search products"
-              className="p-2.5 text-espresso-muted hover:text-espresso transition-colors cursor-pointer rounded-md"
+              className="p-2 sm:p-2.5 text-espresso-muted hover:text-espresso transition-colors cursor-pointer rounded-md"
             >
               <Search className="w-[18px] h-[18px]" />
             </button>
@@ -162,7 +207,7 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
               type="button"
               onClick={openWishlistDrawer}
               aria-label={`Wishlist (${wishlist.length} saved)`}
-              className="relative p-2.5 text-espresso-muted hover:text-espresso transition-colors cursor-pointer rounded-md flex items-center gap-1"
+              className="relative p-2 sm:p-2.5 text-espresso-muted hover:text-espresso transition-colors cursor-pointer rounded-md flex items-center gap-1"
             >
               <Heart className="w-[18px] h-[18px]" />
               {wishlist.length > 0 && (
@@ -175,48 +220,224 @@ export function Header({ onFocusSearch, onNavigateHome }: HeaderProps) {
             <button
               type="button"
               onClick={() => openCartDrawer('bag')}
-              className="ml-1 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-teal-brand text-white text-sm font-medium hover:bg-teal-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="ml-0.5 sm:ml-1 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-md bg-teal-brand text-white text-xs sm:text-sm font-medium hover:bg-teal-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-              <span>Bag</span>
+              <span className="hidden sm:inline">Bag</span>
               <span className="tabular-nums">({cartItemCount})</span>
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Drawer Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-line bg-surface animate-fade-in">
-            <div className="px-4 py-4 space-y-1">
-              {mobileNavItems.map((item) => (
+      {/* Left Slide-In Navigation Drawer (Mobile & Tablet) */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex bg-espresso/45 backdrop-blur-[1px] animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Site navigation menu"
+          onClick={closeMenu}
+        >
+          <div
+            className="w-[84%] max-w-[360px] h-full bg-surface flex flex-col shadow-2xl animate-slide-in-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Solid Brand Top Bar */}
+            <div className="h-14 px-5 bg-teal-brand text-white flex items-center justify-between shrink-0">
+              {submenu.kind === 'root' ? (
+                <span className="text-base font-semibold tracking-wide">Menu</span>
+              ) : (
                 <button
-                  key={item.label}
                   type="button"
-                  onClick={() => handleNavClick(item)}
-                  className="w-full text-left px-3 py-2.5 rounded-md text-sm font-medium text-espresso hover:bg-pearl transition-colors cursor-pointer"
+                  onClick={() => setSubmenu({ kind: 'root' })}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide text-white hover:text-white/85 transition-colors cursor-pointer"
                 >
-                  {item.label}
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>{submenu.kind === 'collection' ? submenu.collectionName : 'Customer Care'}</span>
                 </button>
-              ))}
-              <div className="pt-3 mt-3 border-t border-line px-3 flex items-center justify-between">
-                <span className="text-xs text-espresso-muted">Display currency</span>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                  aria-label="Select display currency"
-                  className="bg-pearl border border-line rounded-md px-2.5 py-1.5 text-xs font-medium text-espresso"
-                >
-                  {CURRENCY_LIST.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
+              )}
+              <button
+                type="button"
+                onClick={closeMenu}
+                aria-label="Close navigation menu"
+                className="-mr-2 p-2 text-white hover:text-white/80 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" strokeWidth={2} />
+              </button>
+            </div>
+
+            {/* Scrollable Uppercase Hairline-Divided Navigation Rows */}
+            <div className="flex-1 overflow-y-auto px-5 py-2">
+              {submenu.kind === 'root' && (
+                <nav aria-label="Mobile navigation">
+                  <ul className="divide-y divide-line border-b border-line">
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeMenu();
+                          onNavigateHome('All', 'collection');
+                        }}
+                        className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-espresso hover:text-teal-brand transition-colors cursor-pointer"
+                      >
+                        <span>Shop All</span>
+                      </button>
+                    </li>
+
+                    {collections.map((col) => (
+                      <li key={col.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSubmenu({
+                              kind: 'collection',
+                              collectionId: col.id,
+                              collectionName: col.name,
+                            })
+                          }
+                          className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-espresso hover:text-teal-brand transition-colors cursor-pointer"
+                        >
+                          <span>{col.name}</span>
+                          <ChevronRight className="w-4 h-4 text-espresso-muted shrink-0" />
+                        </button>
+                      </li>
+                    ))}
+
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeMenu();
+                          openTrackOrderDrawer();
+                        }}
+                        className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-espresso hover:text-teal-brand transition-colors cursor-pointer"
+                      >
+                        <span>Track Order</span>
+                      </button>
+                    </li>
+
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setSubmenu({ kind: 'care' })}
+                        className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-espresso hover:text-teal-brand transition-colors cursor-pointer"
+                      >
+                        <span>Customer Care</span>
+                        <ChevronRight className="w-4 h-4 text-espresso-muted shrink-0" />
+                      </button>
+                    </li>
+                  </ul>
+
+                  {/* Subtle Utility Links */}
+                  <div className="pt-5 pb-6 space-y-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeMenu();
+                        openWishlistDrawer();
+                      }}
+                      className="flex items-center justify-between w-full text-xs font-medium text-espresso-muted hover:text-espresso cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Heart className="w-3.5 h-3.5" />
+                        Saved Wishlist
+                      </span>
+                      <span className="tabular-nums">{wishlist.length}</span>
+                    </button>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-2 text-xs font-medium text-espresso-muted">
+                        <Globe className="w-3.5 h-3.5" />
+                        Currency
+                      </span>
+                      <select
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                        aria-label="Select display currency"
+                        className="bg-pearl border border-line rounded-md px-2.5 py-1.5 text-xs font-medium text-espresso cursor-pointer"
+                      >
+                        {CURRENCY_LIST.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </nav>
+              )}
+
+              {submenu.kind === 'collection' && (
+                <div>
+                  <ul className="divide-y divide-line border-b border-line">
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = submenu.collectionName;
+                          closeMenu();
+                          onNavigateHome(target, 'collection');
+                        }}
+                        className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-teal-brand hover:text-teal-hover transition-colors cursor-pointer"
+                      >
+                        <span>View All {submenu.collectionName}</span>
+                        <ChevronRight className="w-4 h-4 shrink-0" />
+                      </button>
+                    </li>
+
+                    {activeCollectionProducts.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeMenu();
+                            onNavigateProduct(item.slug);
+                          }}
+                          className="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:text-teal-brand transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium text-espresso truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-xs text-espresso-muted tabular-nums mt-0.5">
+                              {formatPrice(item.priceUsd)}
+                            </p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-espresso-subtle shrink-0" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {submenu.kind === 'care' && (
+                <ul className="divide-y divide-line border-b border-line">
+                  {(
+                    [
+                      { label: 'Shipping & Duties', key: 'shipping' },
+                      { label: 'Returns & Replacements', key: 'returns' },
+                      { label: 'FAQ', key: 'faq' },
+                      { label: 'Contact Support', key: 'contact' },
+                    ] as const
+                  ).map((row) => (
+                    <li key={row.key}>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenInfo(row.key)}
+                        className="w-full py-4 flex items-center justify-between text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-espresso hover:text-teal-brand transition-colors cursor-pointer"
+                      >
+                        <span>{row.label}</span>
+                      </button>
+                    </li>
                   ))}
-                </select>
-              </div>
+                </ul>
+              )}
             </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
     </>
   );
 }

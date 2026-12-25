@@ -109,6 +109,7 @@ function StorefrontShell({
       <Header
         onFocusSearch={handleFocusSearch}
         onNavigateHome={(niche, scrollTarget) => navigateHomeWithFilter(niche, scrollTarget)}
+        onNavigateProduct={onNavigateProduct}
       />
       <main className="flex-1">
         {route.view === 'product' ? (

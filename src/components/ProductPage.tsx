@@ -664,7 +664,7 @@ export function ProductPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {relatedProducts.map((rel) => (
                 <article
                   key={rel.id}
@@ -682,25 +682,25 @@ export function ProductPage({
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </button>
-                  <div className="p-4 flex flex-col flex-1">
-                    <p className="text-[11px] text-espresso-muted">{rel.niche}</p>
+                  <div className="p-3 sm:p-4 flex flex-col flex-1">
+                    <p className="text-[11px] text-espresso-muted truncate">{rel.niche}</p>
                     <button
                       type="button"
                       onClick={() => onNavigateProduct(rel.slug)}
                       className="text-left mt-1 cursor-pointer"
                     >
-                      <h3 className="font-display text-base font-medium text-espresso group-hover:text-teal-brand transition-colors leading-snug">
+                      <h3 className="font-display text-sm sm:text-base font-medium text-espresso group-hover:text-teal-brand transition-colors leading-snug line-clamp-2">
                         {rel.title}
                       </h3>
                     </button>
-                    <div className="mt-auto pt-3 flex items-center justify-between gap-2 tabular-nums">
+                    <div className="mt-auto pt-2.5 sm:pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 tabular-nums">
                       <span className="text-sm font-semibold text-espresso">
                         {formatPrice(rel.priceUsd)}
                       </span>
                       <button
                         type="button"
                         onClick={() => addToCart(rel.id, rel.variants[0]?.id ?? 'default', 1)}
-                        className="text-xs font-medium text-teal-brand hover:underline cursor-pointer"
+                        className="text-left sm:text-right text-xs font-medium text-teal-brand hover:underline cursor-pointer"
                       >
                         Quick Add
                       </button>

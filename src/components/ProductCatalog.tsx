@@ -51,28 +51,28 @@ function ProductCard({
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-          className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface/90 backdrop-blur-sm flex items-center justify-center text-espresso-muted hover:text-teal-brand transition-colors cursor-pointer"
+          className="absolute top-2 right-2 sm:top-3 sm:right-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface/90 backdrop-blur-sm flex items-center justify-center text-espresso-muted hover:text-teal-brand transition-colors cursor-pointer"
         >
           <Heart
-            className={`w-4 h-4 ${saved ? 'fill-teal-brand text-teal-brand' : ''}`}
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${saved ? 'fill-teal-brand text-teal-brand' : ''}`}
           />
         </button>
 
         {product.highlight && (
-          <span className="absolute top-3 left-3 text-[11px] font-medium tracking-wide bg-surface/92 text-espresso px-2 py-0.5 rounded-sm">
+          <span className="absolute top-2 left-2 sm:top-3 sm:left-3 text-[10px] sm:text-[11px] font-medium tracking-wide bg-surface/92 text-espresso px-1.5 sm:px-2 py-0.5 rounded-sm">
             {product.highlight}
           </span>
         )}
       </div>
 
       {/* Product Metadata */}
-      <div className="flex flex-col flex-1 p-5">
-        <div className="flex items-center justify-between gap-2 text-xs text-espresso-muted mb-1.5">
-          <span>{product.niche}</span>
-          <span className="inline-flex items-center gap-1 tabular-nums">
+      <div className="flex flex-col flex-1 p-3 sm:p-5">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-espresso-muted mb-1 sm:mb-1.5">
+          <span className="truncate">{product.niche}</span>
+          <span className="inline-flex items-center gap-0.5 sm:gap-1 tabular-nums shrink-0">
             <Star className="w-3 h-3 fill-teal-brand text-teal-brand" aria-hidden="true" />
             <span>{product.rating.toFixed(1)}</span>
-            <span className="text-espresso-subtle">({product.reviewCount})</span>
+            <span className="hidden sm:inline text-espresso-subtle">({product.reviewCount})</span>
           </span>
         </div>
 
@@ -81,17 +81,17 @@ function ProductCard({
           onClick={() => onSelectProduct(product.slug)}
           className="text-left cursor-pointer"
         >
-          <h3 className="font-display text-lg font-medium text-espresso group-hover:text-teal-brand transition-colors leading-snug">
+          <h3 className="font-display text-sm sm:text-lg font-medium text-espresso group-hover:text-teal-brand transition-colors leading-snug line-clamp-2">
             {product.title}
           </h3>
         </button>
 
-        <p className="text-sm text-espresso-muted mt-1 leading-relaxed line-clamp-2">
+        <p className="hidden sm:block text-sm text-espresso-muted mt-1 leading-relaxed line-clamp-2">
           {product.tagline}
         </p>
 
         {/* Finish Swatches */}
-        <div className="flex items-center gap-2 mt-4">
+        <div className="flex items-center gap-2 mt-2.5 sm:mt-4">
           <div className="flex items-center gap-1.5" role="group" aria-label={`Finishes for ${product.title}`}>
             {product.variants.map((variant) => {
               const selected = variant.id === activeVariant.id;
@@ -103,9 +103,9 @@ function ProductCard({
                   title={variant.name}
                   aria-label={`${variant.name} finish`}
                   aria-pressed={selected}
-                  className={`w-5 h-5 rounded-full transition-transform cursor-pointer border ${
+                  className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full transition-transform cursor-pointer border ${
                     selected
-                      ? 'ring-2 ring-teal-brand ring-offset-2 ring-offset-surface border-transparent scale-105'
+                      ? 'ring-2 ring-teal-brand ring-offset-1 sm:ring-offset-2 ring-offset-surface border-transparent scale-105'
                       : 'border-espresso/15 hover:scale-105'
                   }`}
                   style={{ backgroundColor: variant.hex }}
@@ -113,17 +113,17 @@ function ProductCard({
               );
             })}
           </div>
-          <span className="text-xs text-espresso-subtle truncate">{activeVariant.name}</span>
+          <span className="hidden sm:inline text-xs text-espresso-subtle truncate">{activeVariant.name}</span>
         </div>
 
         {/* Aligned Price & Action Baseline */}
-        <div className="mt-auto pt-5 flex items-center justify-between gap-4 border-t border-line/70">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="text-base font-semibold text-espresso">
+        <div className="mt-auto pt-3 sm:pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 border-t border-line/70">
+          <div className="flex items-baseline gap-1.5 sm:gap-2 tabular-nums">
+            <span className="text-sm sm:text-base font-semibold text-espresso">
               {formatPrice(product.priceUsd)}
             </span>
             {product.compareAtUsd && (
-              <span className="text-xs text-espresso-subtle line-through">
+              <span className="text-[11px] sm:text-xs text-espresso-subtle line-through">
                 {formatPrice(product.compareAtUsd)}
               </span>
             )}
@@ -132,7 +132,7 @@ function ProductCard({
           <button
             type="button"
             onClick={() => addToCart(product.id, activeVariant.id, 1)}
-            className="px-4 py-2 rounded-md border border-teal-brand text-teal-brand text-xs font-medium hover:bg-teal-brand hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-md border border-teal-brand text-teal-brand text-[11px] sm:text-xs font-medium hover:bg-teal-brand hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Quick Add
           </button>
@@ -301,7 +301,7 @@ export function ProductCatalog({ searchInputRef, onSelectProduct }: ProductCatal
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
