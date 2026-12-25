@@ -1,0 +1,6 @@
+{
+  "name": "Alder & Still",
+  "description": "A serene international multi-niche storefront curating calm home decor, kitchenware, and minimalist lifestyle objects with multi-currency pricing, regional shipping estimates, and guest order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

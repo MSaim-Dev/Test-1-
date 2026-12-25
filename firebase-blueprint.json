@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "Collection": {
+      "title": "Storefront Collection",
+      "description": "A product niche/category displayed as a filterable collection on the storefront and managed in the admin dashboard.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Human-readable collection name (e.g., Home Decor)."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe unique collection identifier."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Short summary shown in the admin dashboard."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Ascending display order for storefront filter tabs."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether this collection is visible to shoppers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["name", "slug", "description", "sortOrder", "visible", "updatedAt"]
+    },
+    "Product": {
+      "title": "Catalog Product",
+      "description": "An international storefront product belonging to a collection, supporting finish/color variants and inventory.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "collectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "niche": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "compareAtUsd": {
+          "type": "number"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "highlight": {
+          "type": "string",
+          "enum": ["Bestseller", "New"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "variants": {
+          "type": "array",
+          "description": "Bounded list of 1 to 12 finish/color variants with stock."
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "materials": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "care": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "dispatchNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "collectionId",
+        "niche",
+        "title",
+        "tagline",
+        "description",
+        "priceUsd",
+        "image",
+        "imageAlt",
+        "active",
+        "rating",
+        "reviewCount",
+        "variants",
+        "dimensions",
+        "materials",
+        "care",
+        "dispatchNote",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Customer Order",
+      "description": "A guest checkout order tracked by Order ID and managed by admins through fulfillment stages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "regionCode": {
+          "type": "string",
+          "enum": ["NA", "EU", "UK", "APAC", "ME", "ROW"]
+        },
+        "regionLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "shippingSpeed": {
+          "type": "string",
+          "enum": ["standard", "express"]
+        },
+        "estimatedWindow": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "cod"]
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "CAD", "AUD", "JPY"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded order snapshot line items (1 to 50 items)."
+        },
+        "subtotalFormatted": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "discountFormatted": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "shippingFormatted": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "totalFormatted": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stage": {
+          "type": "number",
+          "enum": [0, 1, 2, 3]
+        },
+        "carrierName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "trackingNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "createdAt",
+        "createdAtMs",
+        "customerName",
+        "customerEmail",
+        "address",
+        "city",
+        "postalCode",
+        "country",
+        "regionCode",
+        "regionLabel",
+        "shippingSpeed",
+        "estimatedWindow",
+        "paymentMethod",
+        "currencyCode",
+        "items",
+        "subtotalFormatted",
+        "shippingFormatted",
+        "totalFormatted",
+        "stage",
+        "carrierName",
+        "trackingNumber",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin Account Record",
+      "description": "Grants administrative read/write access to collections, products, and orders.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/Collection" },
+      "description": "Product niches and collections managed in admin and displayed on storefront."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront catalog products with finishes, stock, and specifications."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Guest checkout orders created publicly, looked up individually by ID, and managed by admins."
+    },
+    "/adminUsers/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts verified by Firestore security rules."
+    }
+  }
+}

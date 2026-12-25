@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pearl: #F6F6F4;
+  --color-pearl-deep: #ECECE8;
+  --color-surface: #FFFFFF;
+  --color-line: #E2E1DC;
+  --color-espresso: #2C221E;
+  --color-espresso-muted: #6A5F59;
+  --color-espresso-subtle: #8C827B;
+  --color-teal-brand: #2F635E;
+  --color-teal-hover: #234C48;
+  --color-teal-wash: #E8F0EF;
+  --color-teal-line: #C5D6D4;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-pearl);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-pearl);
+    color: var(--color-espresso);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    &:focus-visible {
+      outline: 2px solid var(--color-teal-brand);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle compositor-only animations */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes lift-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-lift-in {
+  animation: lift-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-in,
+  .animate-slide-in-right,
+  .animate-lift-in {
+    animation: none;
+  }
+}

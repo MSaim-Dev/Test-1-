@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Reusable Security Primitives
+    // ───────────────────────────────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'contact.saimtanveer@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isVerifiedBootstrapAdmin()
+        || exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Validation Blueprints
+    // ───────────────────────────────────────────────────────────────────────
+    function isValidCollection(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'sortOrder', 'visible', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'visible', 'updatedAt'])
+        && isNonEmptyString(data.name, 60)
+        && isNonEmptyString(data.slug, 60)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && isBoundedString(data.description, 300)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.visible is bool
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidVariant(v) {
+      return v is map
+        && v.keys().hasAll(['id', 'name', 'hex', 'stock'])
+        && v.keys().hasOnly(['id', 'name', 'hex', 'stock'])
+        && isValidId(v.id)
+        && isNonEmptyString(v.name, 80)
+        && isNonEmptyString(v.hex, 20)
+        && v.stock is number && v.stock >= 0 && v.stock <= 100000;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'slug', 'collectionId', 'niche', 'title', 'tagline', 'description',
+          'priceUsd', 'image', 'imageAlt', 'active', 'rating', 'reviewCount',
+          'variants', 'dimensions', 'materials', 'care', 'dispatchNote', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'collectionId', 'niche', 'title', 'tagline', 'description',
+          'priceUsd', 'compareAtUsd', 'image', 'imageAlt', 'highlight', 'active',
+          'rating', 'reviewCount', 'variants', 'dimensions', 'materials', 'care',
+          'dispatchNote', 'updatedAt'
+        ])
+        && isNonEmptyString(data.slug, 100)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && isValidId(data.collectionId)
+        && isNonEmptyString(data.niche, 60)
+        && isNonEmptyString(data.title, 120)
+        && isNonEmptyString(data.tagline, 200)
+        && isNonEmptyString(data.description, 1500)
+        && data.priceUsd is number && data.priceUsd >= 0 && data.priceUsd <= 100000
+        && (!('compareAtUsd' in data) || data.compareAtUsd == null || (data.compareAtUsd is number && data.compareAtUsd >= 0 && data.compareAtUsd <= 100000))
+        && isNonEmptyString(data.image, 600)
+        && isNonEmptyString(data.imageAlt, 250)
+        && (!('highlight' in data) || data.highlight == null || data.highlight in ['Bestseller', 'New'])
+        && data.active is bool
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 1000000
+        && data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 12
+        && isValidVariant(data.variants[0])
+        && isBoundedString(data.dimensions, 400)
+        && isBoundedString(data.materials, 400)
+        && isBoundedString(data.care, 400)
+        && isBoundedString(data.dispatchNote, 400)
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll([
+          'productId', 'title', 'variantName', 'image',
+          'quantity', 'unitPriceFormatted', 'lineTotalFormatted'
+        ])
+        && item.keys().hasOnly([
+          'productId', 'title', 'variantName', 'image',
+          'quantity', 'unitPriceFormatted', 'lineTotalFormatted'
+        ])
+        && isValidId(item.productId)
+        && isNonEmptyString(item.title, 120)
+        && isNonEmptyString(item.variantName, 80)
+        && isBoundedString(item.image, 600)
+        && item.quantity is number && item.quantity >= 1 && item.quantity <= 100
+        && isNonEmptyString(item.unitPriceFormatted, 40)
+        && isNonEmptyString(item.lineTotalFormatted, 40);
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'createdAt', 'createdAtMs', 'customerName', 'customerEmail',
+          'address', 'city', 'postalCode', 'country', 'regionCode', 'regionLabel',
+          'shippingSpeed', 'estimatedWindow', 'paymentMethod', 'currencyCode',
+          'items', 'subtotalFormatted', 'shippingFormatted', 'totalFormatted',
+          'stage', 'carrierName', 'trackingNumber', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'createdAt', 'createdAtMs', 'customerName', 'customerEmail',
+          'address', 'city', 'postalCode', 'country', 'regionCode', 'regionLabel',
+          'shippingSpeed', 'estimatedWindow', 'paymentMethod', 'currencyCode',
+          'items', 'subtotalFormatted', 'discountFormatted', 'promoCode',
+          'shippingFormatted', 'totalFormatted', 'stage', 'carrierName',
+          'trackingNumber', 'updatedAt'
+        ])
+        && data.id == orderId
+        && isValidId(data.id)
+        && isNonEmptyString(data.createdAt, 40)
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && isNonEmptyString(data.customerName, 120)
+        && isNonEmptyString(data.customerEmail, 160)
+        && isNonEmptyString(data.address, 240)
+        && isNonEmptyString(data.city, 100)
+        && isNonEmptyString(data.postalCode, 30)
+        && isNonEmptyString(data.country, 80)
+        && data.regionCode in ['NA', 'EU', 'UK', 'APAC', 'ME', 'ROW']
+        && isNonEmptyString(data.regionLabel, 60)
+        && data.shippingSpeed in ['standard', 'express']
+        && isNonEmptyString(data.estimatedWindow, 80)
+        && data.paymentMethod in ['card', 'cod']
+        && data.currencyCode in ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && isValidOrderItem(data.items[0])
+        && isNonEmptyString(data.subtotalFormatted, 40)
+        && isOptionalBoundedString(data, 'discountFormatted', 40)
+        && isOptionalBoundedString(data, 'promoCode', 32)
+        && isNonEmptyString(data.shippingFormatted, 40)
+        && isNonEmptyString(data.totalFormatted, 40)
+        && data.stage is int && data.stage >= 0 && data.stage <= 3
+        && isNonEmptyString(data.carrierName, 80)
+        && isNonEmptyString(data.trackingNumber, 80)
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && isNonEmptyString(data.email, 160)
+        && data.role == 'admin'
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Collection Rules
+    // ───────────────────────────────────────────────────────────────────────
+    match /collections/{collectionId} {
+      allow get, list: if true;
+      allow create: if isValidId(collectionId)
+        && isValidCollection(incoming())
+        && isAdmin();
+      allow update: if isValidId(collectionId)
+        && isValidCollection(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'visible', 'updatedAt']);
+      allow delete: if isValidId(collectionId) && isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && isAdmin()
+        && exists(/databases/$(database)/documents/collections/$(incoming().collectionId));
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && isAdmin()
+        && exists(/databases/$(database)/documents/collections/$(incoming().collectionId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'collectionId', 'niche', 'title', 'tagline', 'description',
+          'priceUsd', 'compareAtUsd', 'image', 'imageAlt', 'highlight', 'active',
+          'rating', 'reviewCount', 'variants', 'dimensions', 'materials', 'care',
+          'dispatchNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      // Exact-ID lookup allows guests to track their own order without exposing list enumeration
+      allow get: if isValidId(orderId);
+      allow list: if isAdmin();
+
+      // Guests may place orders starting strictly at stage 0; admins may also seed sample orders
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && (incoming().stage == 0 || isAdmin());
+
+      // Admins may update fulfillment stage, courier, tracking number, and ETA window
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().customerEmail == existing().customerEmail
+        && incoming().totalFormatted == existing().totalFormatted
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stage', 'carrierName', 'trackingNumber', 'estimatedWindow', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /adminUsers/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminUser(incoming())
+        && (
+          (isVerifiedBootstrapAdmin() && request.auth.uid == uid && incoming().email == request.auth.token.email)
+          || isAdmin()
+        );
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+  }
+}
