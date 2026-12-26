@@ -97,6 +97,8 @@ export function Hero() {
                 src={HERO_TILES[0].image}
                 alt={HERO_TILES[0].alt}
                 label={HERO_TILES[0].caption}
+                loading="eager"
+                fetchPriority="high"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1E1714]/75 via-[#1E1714]/30 to-transparent p-4 sm:p-5">
@@ -116,6 +118,8 @@ export function Hero() {
                 src={HERO_TILES[1].image}
                 alt={HERO_TILES[1].alt}
                 label={HERO_TILES[1].caption}
+                loading="eager"
+                fetchPriority="high"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1E1714]/75 via-[#1E1714]/25 to-transparent p-3.5 sm:p-4">
@@ -135,6 +139,8 @@ export function Hero() {
                 src={HERO_TILES[2].image}
                 alt={HERO_TILES[2].alt}
                 label={HERO_TILES[2].caption}
+                loading="eager"
+                fetchPriority="high"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1E1714]/75 via-[#1E1714]/25 to-transparent p-3.5 sm:p-4">

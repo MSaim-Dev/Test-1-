@@ -207,6 +207,8 @@ export function ProductPage({
                 src={activeImage || product.image}
                 alt={product.imageAlt}
                 label={product.title}
+                loading="eager"
+                fetchPriority="high"
                 className="w-full h-full object-cover"
               />
               {product.highlight && (

@@ -5,9 +5,18 @@ interface StoreImageProps {
   alt: string;
   className?: string;
   label?: string;
+  loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
-export function StoreImage({ src, alt, className = '', label }: StoreImageProps) {
+export function StoreImage({
+  src,
+  alt,
+  className = '',
+  label,
+  loading = 'lazy',
+  fetchPriority = 'auto',
+}: StoreImageProps) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -47,6 +56,9 @@ export function StoreImage({ src, alt, className = '', label }: StoreImageProps)
     <img
       src={src}
       alt={alt}
+      loading={loading}
+      decoding="async"
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

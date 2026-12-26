@@ -3,8 +3,8 @@ import { storage } from './firebase';
 import { sanitizeId } from './firestoreStore';
 
 const MAX_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB raw mobile camera limit
-const MAX_DIMENSION = 1200; // Crisp storefront quality while staying fast on mobile data
-const OUTPUT_QUALITY = 0.84;
+const MAX_DIMENSION = 1000; // Crisp storefront quality while staying fast on mobile data
+const OUTPUT_QUALITY = 0.78;
 
 export interface UploadImageError extends Error {
   code?: string;
