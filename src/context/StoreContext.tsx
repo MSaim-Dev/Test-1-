@@ -562,7 +562,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         totalFormatted: formatExactInCurrency(totalUsd, persisted.currency),
         stage: 0,
         carrierName:
-          persisted.shippingSpeed === 'express' ? 'DHL Express Priority' : 'Alder Global Tracked',
+          persisted.shippingSpeed === 'express' ? 'DHL Express Priority' : 'Saim Global Tracked',
         trackingNumber: `ASGL-${codeNum}${persisted.region}`,
       };
 
@@ -670,7 +670,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const subscribeNewsletter = useCallback(
     (email: string) => {
       setPersisted((prev) => ({ ...prev, newsletterEmail: email.trim() }));
-      pushToast('Subscribed to Alder & Still letters');
+      pushToast('Subscribed to Saim letters');
     },
     [pushToast]
   );

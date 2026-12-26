@@ -94,7 +94,7 @@ export function Footer({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-4 space-y-3">
-            <p className="font-display text-2xl font-medium text-espresso">Alder &amp; Still</p>
+            <p className="font-display text-2xl font-medium text-espresso">Saim</p>
             <p className="text-sm text-espresso-muted leading-relaxed max-w-xs">
               Curated home decor, tactile kitchenware, and minimalist lifestyle objects delivered with care to 45+ countries.
             </p>
@@ -193,7 +193,7 @@ export function Footer({
         </div>
 
         <div className="mt-12 pt-6 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-espresso-muted">
-          <p>© {new Date().getFullYear()} Alder &amp; Still. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Saim. All rights reserved.</p>
           <p>Sample demo storefront · Orders saved locally in your browser</p>
         </div>
       </div>
@@ -313,7 +313,7 @@ export function InfoModal() {
     e.preventDefault();
     if (!contactName.trim() || !contactEmail.trim() || !contactMsg.trim()) return;
     setContactSent(true);
-    pushToast('Message received by Alder & Still support');
+    pushToast('Message received by Saim support');
   };
 
   return (

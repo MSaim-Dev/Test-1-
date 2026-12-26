@@ -1,7 +1,21 @@
-import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Camera,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { STUDIO_IMAGE_PRESETS } from '../../data/catalog';
 import { deleteProductDoc, sanitizeId, saveProduct, slugify } from '../../lib/firestoreStore';
+import { uploadProductImage } from '../../lib/imageUpload';
 import { Product, ProductVariant, StoreCollection } from '../../types/store';
 import { StoreImage } from '../StoreImage';
 
@@ -27,6 +41,13 @@ export function ProductsManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState('');
+  const [dragActive, setDragActive] = useState(false);
+  const [showUrlOptions, setShowUrlOptions] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -49,6 +70,9 @@ export function ProductsManager({
     const defaultCol = collections[0];
     setIsNew(true);
     setError('');
+    setUploadError('');
+    setUploadProgress(0);
+    setShowUrlOptions(false);
     setEditing({
       id: '',
       slug: '',
@@ -78,10 +102,52 @@ export function ProductsManager({
   const openEdit = (p: Product) => {
     setIsNew(false);
     setError('');
+    setUploadError('');
+    setUploadProgress(0);
+    setShowUrlOptions(false);
     setEditing({
       ...p,
       variants: p.variants.map((v) => ({ ...v })),
     });
+  };
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file || !editing) return;
+    setUploadError('');
+    setError('');
+    setUploadingImage(true);
+    setUploadProgress(5);
+    try {
+      const key = editing.slug || editing.title || editing.id || 'product';
+      const url = await uploadProductImage(file, key, (pct) => setUploadProgress(pct));
+      setEditing((prev) =>
+        prev
+          ? {
+              ...prev,
+              image: url,
+              imageAlt: prev.imageAlt.trim() ? prev.imageAlt : prev.title.trim(),
+            }
+          : prev
+      );
+      onToast('Photo uploaded');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to upload photo.');
+    } finally {
+      setUploadingImage(false);
+      setUploadProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
+    }
+  };
+
+  const handleDropImage = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleImageFile(file);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -496,23 +562,129 @@ export function ProductsManager({
                 </div>
               </div>
 
-              {/* Image URL & Presets */}
-              <div className="space-y-2.5 pt-2 border-t border-line">
-                <label className="block text-xs font-medium text-espresso">Product Image *</label>
-                <div className="flex gap-3 items-start">
-                  <div className="w-24 h-18 rounded overflow-hidden bg-pearl-deep shrink-0 border border-line">
-                    <StoreImage
-                      src={editing.image}
-                      alt={editing.title || 'Preview'}
-                      className="w-full h-full object-cover"
+              {/* Device / Mobile Gallery Upload + URL Fallback */}
+              <div className="space-y-3 pt-2 border-t border-line">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-medium text-espresso">Product Photo *</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowUrlOptions((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] text-espresso-muted hover:text-espresso cursor-pointer"
+                  >
+                    <span>Or use URL / preset</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${showUrlOptions ? 'rotate-180' : ''}`}
                     />
+                  </button>
+                </div>
+
+                {/* Hidden File Inputs */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleImageFile(e.target.files?.[0]);
+                  }}
+                />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleImageFile(e.target.files?.[0]);
+                  }}
+                />
+
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDropImage}
+                  className={`rounded-lg border border-dashed p-3.5 sm:p-4 transition-colors ${
+                    dragActive
+                      ? 'border-teal-brand bg-teal-wash/40'
+                      : 'border-line bg-pearl/60'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+                    <div className="w-full sm:w-28 aspect-[4/3] rounded-md overflow-hidden bg-pearl-deep shrink-0 border border-line relative">
+                      {editing.image ? (
+                        <StoreImage
+                          src={editing.image}
+                          alt={editing.title || 'Product preview'}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-espresso-subtle">
+                          <ImagePlus className="w-6 h-6" />
+                        </div>
+                      )}
+                      {uploadingImage && (
+                        <div className="absolute inset-0 bg-espresso/55 flex flex-col items-center justify-center text-white text-[11px] font-medium gap-1">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span className="tabular-nums">{uploadProgress}%</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 space-y-2.5">
+                      <p className="text-xs text-espresso-muted leading-relaxed">
+                        Choose a photo from your phone gallery or computer—or drag and drop it here. Photos are automatically resized for fast loading.
+                      </p>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-teal-brand text-white text-xs font-medium hover:bg-teal-hover disabled:opacity-60 transition-colors cursor-pointer"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadingImage ? 'Uploading...' : 'Upload Photo'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => cameraInputRef.current?.click()}
+                          className="md:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-line bg-surface text-espresso text-xs font-medium hover:bg-pearl disabled:opacity-60 transition-colors cursor-pointer"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Take Photo</span>
+                        </button>
+                      </div>
+
+                      {uploadingImage && (
+                        <div className="w-full h-1.5 bg-pearl-deep rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-teal-brand transition-all duration-200"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex-1 space-y-2">
+                </div>
+
+                {uploadError && (
+                  <p className="text-xs text-[#9B3B2E] bg-[#FDF2F0] border border-[#F2CFC9] rounded-md p-2.5 leading-relaxed">
+                    {uploadError}
+                  </p>
+                )}
+
+                {showUrlOptions && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                     <input
                       type="text"
                       value={editing.image}
                       onChange={(e) => setEditing({ ...editing, image: e.target.value })}
-                      placeholder="https://... or choose preset below"
+                      placeholder="https://... image URL"
                       className="w-full px-3 py-2 text-xs bg-pearl border border-line rounded-md text-espresso"
                     />
                     <select
@@ -520,7 +692,7 @@ export function ProductsManager({
                       onChange={(e) => {
                         if (e.target.value) setEditing({ ...editing, image: e.target.value });
                       }}
-                      className="w-full px-3 py-1.5 text-xs bg-surface border border-line rounded-md text-espresso-muted cursor-pointer"
+                      className="w-full px-3 py-2 text-xs bg-surface border border-line rounded-md text-espresso-muted cursor-pointer"
                     >
                       <option value="">Pick a built-in studio photo...</option>
                       {STUDIO_IMAGE_PRESETS.map((preset) => (
@@ -530,7 +702,7 @@ export function ProductsManager({
                       ))}
                     </select>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Copy & Specs */}
@@ -671,10 +843,10 @@ export function ProductsManager({
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || uploadingImage}
                 className="px-6 py-2 rounded-md bg-teal-brand text-white text-sm font-medium hover:bg-teal-hover disabled:opacity-60 cursor-pointer"
               >
-                {saving ? 'Saving...' : 'Save Product'}
+                {uploadingImage ? 'Uploading photo...' : saving ? 'Saving...' : 'Save Product'}
               </button>
             </div>
           </form>

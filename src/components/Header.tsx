@@ -164,7 +164,7 @@ export function Header({ onFocusSearch, onNavigateHome, onNavigateProduct }: Hea
               }}
               className="font-display text-xl sm:text-2xl font-medium tracking-tight text-espresso whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Alder &amp; Still
+              Saim
             </button>
           </div>
 

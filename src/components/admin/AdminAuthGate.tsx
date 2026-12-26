@@ -105,7 +105,7 @@ export function AdminAuthGate({
       <div className="min-h-screen bg-pearl flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-surface border border-line rounded-lg p-7 sm:p-8 space-y-5">
           <div className="space-y-1">
-            <p className="font-display text-2xl font-medium text-espresso">Alder &amp; Still</p>
+            <p className="font-display text-2xl font-medium text-espresso">Saim</p>
             <h1 className="text-base font-semibold text-espresso pt-2">
               {isBootstrapMatch && !user.emailVerified
                 ? 'Verify your admin email'
@@ -216,7 +216,7 @@ export function AdminAuthGate({
       <div className="w-full max-w-md bg-surface border border-line rounded-lg p-7 sm:p-8 space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-display text-2xl font-medium text-espresso">Alder &amp; Still</p>
+            <p className="font-display text-2xl font-medium text-espresso">Saim</p>
             <p className="text-xs text-espresso-muted mt-1">Store Management Console</p>
           </div>
           <Lock className="w-4 h-4 text-teal-brand mt-1.5" aria-hidden="true" />

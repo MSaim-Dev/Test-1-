@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface StoreImageProps {
   src: string;
@@ -9,6 +9,10 @@ interface StoreImageProps {
 
 export function StoreImage({ src, alt, className = '', label }: StoreImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed || !src) {
     return (

@@ -150,7 +150,7 @@ export function AdminApp({ onOpenStorefront }: AdminAppProps) {
     <div className="flex flex-col h-full">
       <div className="h-16 px-5 border-b border-line flex items-center justify-between">
         <span className="font-display text-xl font-medium text-espresso whitespace-nowrap">
-          Alder &amp; Still
+          Saim
         </span>
         <button
           type="button"
